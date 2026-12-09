@@ -9,6 +9,7 @@ import gzip
 import traceback
 import random
 import numpy as np
+from pathlib import Path
 
 # If in production mode, enable authentication
 PRODUCTION_MODE = os.environ.get("PRODUCTION_MODE") == "1"
@@ -29,14 +30,19 @@ BUCKET_DIRECTORIES = [
 
 OPEN_DATASETS = ["weighted", "250928"] # temporary: change this to the study-specific datasets
 
-# Initialize GCS client
-storage_client = storage.Client()
-
 metadata = {}
 
-with storage_client.bucket(BUCKET_NAME).blob('meta.json').open('r') as f:
-    datasets = json.load(f)['datasets']
+# Initialize GCS client
+if PRODUCTION_MODE:
+    storage_client = storage.Client()
 
+    with storage_client.bucket(BUCKET_NAME).blob('meta.json').open('r') as f:
+        datasets = json.load(f)['datasets']
+else:
+    DATA_PATH = os.path.join(os.path.dirname(__file__), "data", "demo_cues")
+    with open(os.path.join(DATA_PATH, "meta.json")) as file:
+        datasets = json.load(file)['datasets']
+    
 app = Flask(__name__, template_folder=FRONTEND_BUILD_DIR)
 csrf = CSRFProtect(app)
 
@@ -121,18 +127,30 @@ def get_patient_files(dataset_name, id):
         
         try:
             # Get the bucket and blob
-            bucket = storage_client.bucket(BUCKET_NAME)
-            blob = bucket.blob(file_name)
-            
-            if not blob.exists():
-                # If the file doesn't exist, return a 404
-                if directory == "states":
-                    return f"Patient {file_name} not found.", 404
-                else:
-                    continue
-            print("Found directory", directory, 'for', id)
-            # Download and decompress the file
-            compressed_data = blob.download_as_bytes()
+            if PRODUCTION_MODE:
+                bucket = storage_client.bucket(BUCKET_NAME)
+                blob = bucket.blob(file_name)
+                
+                if not blob.exists():
+                    # If the file doesn't exist, return a 404
+                    if directory == "states":
+                        return f"Patient {file_name} not found.", 404
+                    else:
+                        continue
+                print("Found directory", directory, 'for', id)
+                # Download and decompress the file
+                compressed_data = blob.download_as_bytes()
+            else:
+                location = os.path.join(DATA_PATH, file_name)
+                if not os.path.exists(location):
+                    # If the file doesn't exist, return a 404
+                    if directory == "states":
+                        return f"Patient {file_name} not found.", 404
+                    else:
+                        continue
+                with open(location, "rb") as file:
+                    compressed_data = file.read()
+
             uncompressed_data = gzip.decompress(compressed_data)
             
             # Load the JSON content
@@ -155,8 +173,12 @@ def random_patient(dataset_name):
     global metadata
     if dataset_name not in metadata:
         # get metadata
-        with storage_client.bucket(BUCKET_NAME).blob(f'{dataset_name}/meta.json').open('r') as f:
-            metadata[dataset_name] = json.load(f)
+        if PRODUCTION_MODE:
+            with storage_client.bucket(BUCKET_NAME).blob(f'{dataset_name}/meta.json').open('r') as f:
+                metadata[dataset_name] = json.load(f)
+        else:
+            with open(os.path.join(DATA_PATH, f'{dataset_name}/meta.json')) as f:
+                metadata[dataset_name] = json.load(f)
 
     random_id = random.choice(metadata[dataset_name]['patient_ids'])
     return redirect(f"/dataset/{dataset_name}/patient/{random_id}")
@@ -217,9 +239,17 @@ def make_participant_assignments(ads_ids, num_ads=7, max_per_ads=2, num_to_gener
 
 @app.route('/study_protocol', methods=['GET'])
 def get_study_protocol():    
-    with storage_client.bucket(BUCKET_NAME).blob(f'study_protocol.json').open('r') as f:
-        study_protocol = json.load(f)
-    condition_ordering_path = storage_client.bucket(BUCKET_NAME).blob(f'condition_ordering.json')
+    if PRODUCTION_MODE:
+        with storage_client.bucket(BUCKET_NAME).blob(f'study_protocol.json').open('r') as f:
+            study_protocol = json.load(f)
+            
+        condition_ordering_path = storage_client.bucket(BUCKET_NAME).blob(f'condition_ordering.json')
+    else:
+        with open(os.path.join(os.path.dirname(__file__), f'study_protocol.json')) as f:
+            study_protocol = json.load(f)
+
+        condition_ordering_path = Path(DATA_PATH) / f'condition_ordering.json'
+        
     if not condition_ordering_path.exists():
         condition_ordering = make_participant_assignments([p["ads_ids"] for p in study_protocol["patients"]])
         with condition_ordering_path.open('w') as f:

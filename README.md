@@ -4,31 +4,35 @@ This repository demonstrates the model training, patient selection, and dashboar
 
 ![Screenshot of the reasoning cue dashboard, with a callout for the patient vignettes.](/assets/study-interface.png)
 
+The local demo includes patient data from MIMIC-IV for only the six patients used in the study (in `/data`). For the complete preprocessed dataset, please contact the authors. 
+
 ## Setup Instructions
+
+Tested with Python 3.11 (installed using conda) and NodeJS v24 (installed using nvm). Installing and setting up should take no more than a few minutes.
 
 To set up, `cd` into the main repository directory, and run
 `pip install -r requirements.txt`. Then `cd` into the `client` directory and run
 `npm install && npm run build`.
 
-Make sure you have a service account key JSON file that can access the GCS bucket,
+**For production mode:** make sure you have a service account key JSON file that can access the GCS bucket,
 and set the environment variable like so: 
 
 ```bash
 export GOOGLE_APPLICATION_CREDENTIALS="/path/to/your/service-account-key.json"
 ```
 
-Run `python -m server` to start the Flask server.
+**Viewing reasoning cues:** Run `python -m server` to start the Flask server. Then visit [http://localhost:4999](http://localhost:4999). You can view an example reasoning cue as it would have been shown to survey participants by visiting the [/embeddable](http://localhost:4999/embeddable?dataset=weighted&id=33742242&ts=12&interface=treatment_recommendation) endpoint (edit the URL parameters to show the `treatment_recommendation`, `best_options`, or `worst_options` interfaces).
 
 ## Model Training and Upload
 
 The `sepsis_models` directory shows how the autoencoder was trained to produce the reasoning cues in our study. See the `load_reasoning_cues.ipynb` notebook for the full source code. (Please note that this script requires a custom preprocessed version of MIMIC-IV to work; please contact [the authors](mailto:venkatesh.sivaraman.98@gmail.com) if you would like to run this code as-is.)
 
-## Setting Up Study Protocol
+## Setting Up Qualitative Study Protocol
 
-Upload the study protocol JSON to the GCS bucket in a file named `study_protocol.json`. The study protocol used in our work is at the top level of this repository.
+The study protocol is located in `study_protocol.json`. It can be uploaded to GCS to use in a deployed version of the site.
 
 Participant accounts can be set up locally by running `python blueprints/users.py`.
 
 ## Retrospective Evaluation
 
-A retrospective evaluation of the model's recommendation quality using weighted importance sampling (WIS) is provided in `sepsis_models/evaluate_recommendations.ipynb`.
+A retrospective evaluation of the model's recommendation quality using weighted importance sampling (WIS) is provided in `sepsis_models/evaluate_recommendations.ipynb`. The full dataset is required to reproduce the results in the paper. A small demo dataset is provided to run the code, but the results are **not** guaranteed to be similar at all to the reported results because of the small sample size.
