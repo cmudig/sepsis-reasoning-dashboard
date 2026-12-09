@@ -6,9 +6,13 @@ This repository demonstrates the model training, patient selection, and dashboar
 
 The local demo includes patient data from MIMIC-IV for only the six patients used in the study (in `/data`). For the complete preprocessed dataset, please contact the authors. 
 
-## Setup Instructions
+## System Requirements
 
-Tested with Python 3.11 (installed using conda) and NodeJS v24 (installed using nvm). Installing and setting up should take no more than a few minutes.
+Tested with Python 3.11 (installed using conda) and NodeJS v24 (installed using nvm), on a 2023 MacBook Pro with 32 GB RAM. Required packages are listed in `requirements.txt`.
+
+Installing and setting up should take no more than a few minutes.
+
+## Setup Instructions
 
 To set up, `cd` into the main repository directory, and run
 `pip install -r requirements.txt`. Then `cd` into the `client` directory and run
@@ -35,4 +39,4 @@ Participant accounts can be set up locally by running `python blueprints/users.p
 
 ## Retrospective Evaluation
 
-A retrospective evaluation of the model's recommendation quality using weighted importance sampling (WIS) is provided in `sepsis_models/evaluate_recommendations.ipynb`. The full dataset is required to reproduce the results in the paper. A small demo dataset is provided to run the code, but the results are **not** guaranteed to be similar at all to the reported results because of the small sample size.
+A retrospective evaluation of the model's recommendation quality using weighted importance sampling (WIS) is provided in `sepsis_models/evaluate_recommendations.ipynb`. The full dataset is required to reproduce the results in the paper (and will take approximately 15 minutes to run). A small demo dataset is provided to run the code (should take < 1 minute to run), but the results are **not** guaranteed to be similar at all to the reported results because of the small sample size.
